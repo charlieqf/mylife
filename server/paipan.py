@@ -906,7 +906,8 @@ def years_text(c, today, n=3, parts=("bazi", "ziwei", "west")):
     """【流年和行运】 for the n years from today: each year's 八字 pillar against his (十神, 冲/合/伏吟), the 紫微 流年命宫
     and 流年四化, and where Jupiter and Saturn go over his chart in the next two years. 导师 reads 时间节点 off this
     (client 2026-11-24: "导师星象分析……给出时间节点和重要事件") instead of making the years up."""
-    out = ["【流年和行运】程序按他的盘算的往后几年（八字、紫微的流年，木星土星的行运）。讲时间节点只照这里说，这里没有的不编。"]
+    out = ["【流年和行运】程序按他的盘算的 %d–%d 年（八字、紫微的流年，木星土星的行运）。讲时间节点只照这里说，这里没有的不编："
+           "%d 年以后的年份、大运和按年龄段的运势都没排，不讲。" % (today.year, today.year + n - 1, today.year + n - 1)]
     b, z, w = c["bazi"], c["ziwei"], c["west"]
     years = [(y, gz((y - 4) % 60)) for y in range(today.year, today.year + n)]  # 立春前后差一个月，按年说就够了
     if "bazi" in parts:

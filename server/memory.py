@@ -48,7 +48,7 @@ LEVELS = (3, 8, 16, 28, 45)  # score thresholds for how "formed" the other selve
 NEW_USER_LINE = "（你们刚认识，你还不知道他的任何事：不要提“上次”“上周”“那件事”这类往事。）"
 # How much to say when he brings something heavy or asks to be talked through it; grows with how well the selves
 # know him. (up to this level, hard cap in 字 that the server trims to, what the prompt asks for)
-DEPTH = ((1, 900, "你们刚认识，你只知道他刚说的这些：不往外猜他的生活，不装作很懂他。但了解得少，不妨碍把他刚说的这件事说透：他带着情绪来、讲一件压着他的事、或要你开导时，就围着他的原话往深里说，先安慰，再分析，再化开，五六小段，六七百字左右，最多八百字。"),
+DEPTH = ((1, 900, "你们刚认识，你只知道他刚说的这些：不往外猜他的生活，不装作很懂他。但了解得少，不妨碍把他刚说的这件事说透：他带着情绪来、讲一件压着他的事、或要你开导时，就围着他的原话往深里说，先一两句接住他，再分析，再化开，五六小段，六七百字左右，最多八百字。"),
          (3, 1000, "你对他有些了解了：他带着情绪来、讲一件压着他的事、要你开导时，说五六小段，不超过九百字；他这次说的明显还是以前那件事，才连上他以前说过的。"),
          (5, 1100, "你已经挺了解他了：他带着情绪来、讲一件压着他的事、要你开导时，可以把话说透，不超过一千字；说的还是以前那件事时，可以连上他以前说过的、他的习惯。"))
 

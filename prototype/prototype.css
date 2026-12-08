@@ -202,11 +202,11 @@ select.field{background-image:linear-gradient(45deg,transparent 50%,var(--ink-3)
 .pcard .thumb{height:136px;border-radius:20px;overflow:hidden;margin-bottom:12px;position:relative}
 .pcard .thumb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pcard .top{display:flex;align-items:baseline;gap:10px;margin:0 10px 6px}
-.pcard .kind{font-size:20px;font-weight:500;line-height:1.2;letter-spacing:.06em}
-.pcard .nm{font-size:13px;color:var(--ink-3)}
+.pcard .nm{font-size:20px;font-weight:500;line-height:1.2;letter-spacing:.06em}
+.pcard .kind{font-size:13px;color:var(--ink-3)}
 .pcard .pitch{font-size:14.5px;line-height:1.65;margin:0 10px;color:var(--ink-2)}
 .pcard .last{margin:8px 10px 0;font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcard.b .kind{color:var(--b)} .pcard.p .kind{color:var(--p)}
+.pcard.b .nm{color:var(--b)} .pcard.p .nm{color:var(--p)}
 /* 红点：这个自己给他留了一句话（首页 paintDue） */
 .pcard .dot{position:absolute;top:16px;right:16px;width:11px;height:11px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--on-acc);z-index:1}
 .pcard .last.due{color:var(--ink-2)}

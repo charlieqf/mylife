@@ -577,6 +577,22 @@ ASTRO = re.compile(r"星座|星盘|水逆|合盘|占星|宫位|十二宫|血型|
                    r"|(?:我的|我这个?|这个?|按|照|排|看(?:看|一下))盘(?![子点口中整])|(?:命|星|我的|你的|这张)盘(?:上|面)"
                    r"|时间节点|重要的?时间点"
                    r"|(?:未来|接下来|今后|往后)(?:一|两|三|几|五)?年的?(?:感情|姻缘|桃花|事业|财运|运势|运气|走势|走向)")
+# 算命连着问 (2026-12-01, a group of testers): after a chart reading came "我的婚姻怎么样" "我这一生会有几个孩子"
+# "我可以活到几岁" "是女的" (answering 男命还是女命) and "升学" (answering 考的是什么). None names a chart, so 11 of 16 such
+# turns went out as ordinary talk: no chart, no 【流年和行运】, no limits. 导师 worked out the pillars itself, made up 大运
+# and years up to 2035, and called one of them 男命 unasked. After a reply that read his chart, these stay on it (chart_follow).
+FORTUNE = re.compile(r"运气|财运|运程|命运|命里|命中|姻缘|婚姻|桃花|正缘|另一半|结婚|离婚|孩子|子女|小孩|生育|怀孕|添丁|生娃"
+                     r"|寿命|活到|几岁|坎|劫|贵人|小人|考试|考研|考公|考编|升学|上岸|事业|官运|升职|发财|偏财|正财"
+                     r"|资格证|公务员|编制|跨考|复试|什么时候|会不会|能不能|哪一?年|这辈子|一生|上半年|下半年|出生|时辰")
+CHART_SAID = re.compile(r"八字|紫微|紫薇|星盘|命盘|流年|大运|命宫|日主|十神|化[禄权科忌]|[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]"
+                        r"|(?:太阳|月亮|上升|金星|火星|水星|木星|土星)(?:星座)?(?:在|落在?|是)?(?:%s)|第(?:\d{1,2}|[一二三四五六七八九十]{1,2})宫"
+                        r"|(?:兄弟|夫妻|子女|财帛|疾厄|迁移|交友|仆役|官禄|田宅|福德|父母)宫|(?:木星|土星)(?:进|走|冲|合|刑|拱|压)"
+                        % _SIGN)
+# his sex, said in chat ("我是女生", "我一个男的", or just "女的" answering the self's 男命还是女命): -> "男" / "女"
+GENDER = re.compile(r"(?:我是|我一?个|本人是?)(?:个)?([男女])(?:的|生|孩子?|性|人)(?!朋友|同事|同学|闺蜜)|^\s*(?:是|我是|我)?\s*([男女])(?:的|生|孩子?|性)?\s*[。！!～~]*\s*$"
+                    r"|([男女])命")
+CHART_MORE = re.compile(r"准[吗不么嘛]|准不准|呢|吗|继续|还有|然后|再说|多说|展开|细说|具体|确切|含糊|详细|像[吗不]|怎么样|怎样")
+FEEL = re.compile(r"累|烦|难受|哭|焦虑|压力|丧|崩溃|心情|难过|伤心|孤独|害怕|委屈|emo", re.I)
 
 
 CHART_PARTS = {
@@ -593,7 +609,7 @@ def chart_parts(lines):
     "还有呢") stays on the chart the line before it named. lines = his lines in this astrology run, oldest first."""
     for i, line in enumerate(reversed(lines)):
         got = [k for k, p in CHART_PARTS.items() if p.search(line)]
-        if got or i == 0 and is_astro(line):
+        if got or i == 0 and (is_astro(line) or FORTUNE.search(line)):
             return got or list(CHART_PARTS)
     return list(CHART_PARTS)
 
@@ -607,6 +623,9 @@ END_TICS = re.compile(r"我(?:就|一直)?在(?:这儿|这里|呢)|我在。|我
 
 # How a follow-up reply goes, picked at random so consecutive replies don't share one shape. Length still follows
 # what he said (de-ai-style rule 1): a new layer of the story still gets said through.
+OPENED_NOTE = ("这次是你先开的口。开场那句提到他刚才或以前说的事，只是让他知道你听见了：他这句要是接着那件事说，就接着说；"
+               "要是说起一件新的事，就专心说这件，不把开场提到的、他前面说过的别的事拿来当原因、证据或对照，除非他自己连上。")
+
 FOLLOW_SHAPES = {
     "pingzuo": ["这一条就抓他刚才那句里的一个词或一个画面，往里说", "这一条说说你自己听到这儿心里是什么滋味，再说一句只对他成立的话",
                 "这一条短一点，两三句，像坐在旁边随口接一句", "这一条跟他一起看那件事里的一个细节，不急着安慰"],
@@ -618,7 +637,9 @@ FOLLOW_SHAPES = {
 TICS = {"不是……是……": re.compile(r"不是[^。！？\n]{0,24}?[，,]?(?:而)?是"), "我猜": re.compile(r"我猜"),
         "换谁都……": re.compile(r"换(?:谁|成谁|了谁|个人)"), "说真的": re.compile(r"说真的|说实话"),
         "先别急着……": re.compile(r"先别急着"), "不用逼自己……": re.compile(r"不用(?:马上)?逼自己|别逼自己"),
-        "……很正常": re.compile(r"(?:太|很|再)正常(?:不过)?了"), "不丢人": re.compile(r"不丢人")}
+        "……很正常": re.compile(r"(?:太|很|再)正常(?:不过)?了"), "不丢人": re.compile(r"不丢人"),
+        # banned in 导师's 档案 but it still came twice in one live chat (2026-12-07): once said, the next reply copied it
+        "这句我不接": re.compile(r"我(?:先)?不接|(?:这|那)句(?:话)?(?:我)?(?:先)?不接")}
 
 
 def used_endings(hist):
@@ -699,7 +720,19 @@ ASTRO_NOTE = ("他在聊星座、血型、紫微、八字、占星、MBTI、性�
               "他在聊天里说的出生时间、出生地，以【他的盘】为准；【他的盘】里没有的，不自己推算、不编干支和星位。"
               "缺出生时间排不了的（紫微、时柱、上升和宫位），就请他在这里直接说几点几分出生，说了程序就排上，不用他去改资料，"
               "也不用他去别的工具、App 排（这里自己能排）；他手上有别处排好的盘，可以发截图来。"
-              "八字看感情、排大运要分男女：他没说过自己是男是女，就别自己定（不说“男命”“女命”），用得着就问一句。")
+              "大运程序不排：不排也不推大运，不说几岁起运、走什么运，也不说“三十几岁”“四十岁前后”“中年以后”这种按年龄段的运势。")
+# No birth date at all, neither in the profile nor said in chat (live test 2026-12-07: "帮我排一下八字" got "先按你填的生日说。
+# 你给的是 1993 年 1 月 20 日……年柱是壬申" from a user who had filled in nothing; 0 of 10 replays did it, but once is enough).
+NO_BIRTH_NOTE = ("他还没给过出生日期（资料里没填，聊天里也没说过）：你不知道他哪天出生，不说“你填的生日”“你给的日期”，"
+                 "不报任何出生日期、干支和星位，也不自己推算；他自己在聊天里说的（比如“我是狮子座”）可以用。"
+                 "要排盘、看星盘，就请他在这里说出生年月日、几点几分和出生城市。")
+# 男命女命 (2026-12-01: "你是男命，看官杀" to someone who never said; told "八字看感情、排大运要分男女", 导师 asked, heard
+# "是女的", then worked out 大运 itself, backwards). The page has no sex field: only what he says in chat.
+GENDER_NOTE = {"男": "他说过自己是男的，八字按男命看。",
+               "女": "他说过自己是女的，八字按女命看。",
+               None: ("他没说过自己是男是女（这里叫他“他”只是习惯，不代表是男的）：不说“男命”“女命”“你是男的/女的”，"
+                      "也不套男命或女命的看法（“男命看官杀”“正财是妻”“你老婆”“你老公”这些都不说）；"
+                      "子女、夫妻星这些要分男女才看得了的，先问他一句是男是女，别的照盘说。")}
 # 以后会怎样 (client 2026-11-24): 导师 reads the chart objectively and gives 时间节点 from 【流年和行运】; 伙伴 stays as it was,
 # talking about temperament and tendencies, never which year brings what. Health, disaster, lifespan and lawsuits stay out
 # for both (a tester's family illness, see PREDICT).
@@ -708,7 +741,9 @@ FUTURE_NOTE = {
               "几样说的一致还是打架，直说。说到以后，照【流年和行运】给时间节点：哪一年、哪几个月，盘上哪方面有动静"
               "（感情、事业学业、钱、搬动出行、人际），通常会以什么样子出现，该留意什么；他问以后几年，表里的每一年都讲到，"
               "每年至少一个节点，木星土星那几段能到月份的给到月份；他要具体到哪年哪月，就照表给，不含糊。"
-              "说成盘上的说法（“按流年……”“木星走到……这段”），讲到倾向和时机为止，不打包票说一定发生；【流年和行运】里没有的年份和事不编。"
+              "说成盘上的说法（“按流年……”“木星走到……这段”），讲到倾向和时机为止，不打包票说一定发生；【流年和行运】里没有的年份和事不编，"
+              "他问更远的（几岁、哪一年以后），就说程序只排到表里这几年。几个孩子、几段婚姻、能活多久这种数，盘上给不出，不给数，"
+              "讲盘上这一块的性情和倾向就行。"
               "健康、病灾、寿命、官司、家人安危不断（疾厄宫、化忌、煞星照性情和做事讲，不往身体和病上说，也不用声明你不说）：他问，就说盘上讲的是性情和时机，断不了这些。"
               "长的分析可以分几块说（比如盘面、性格、感情、事业、时间节点），每块开头一行短标题，不加符号。"
               "他问以后的时候，整条回复在一千四百字以内：盘面压到两三句，篇幅留给每一年的节点，宁可每年说短一点，也别讲不到后面的年份。"),
@@ -716,6 +751,13 @@ FUTURE_NOTE = {
                 "他追着要“确切一点”“别含糊”，也不给，直说这些说法讲的是性情和倾向，讲不了哪年发生什么，再接着聊他关心的那件事本身。"
                 "他问某一年（本命年、太岁、流年）：讲老讲究里对这一年的说法，句句落在“说法是”“老讲究里讲”上，"
                 "不说“会发生”“真的会动”“会转运”这种断定，也不把说法套到他的钱、工作、家人身上去断事。")}
+
+# 彩虹卡 in the chat (2026-12-01): "我要重新抽卡", then "重新抽彩虹卡", got 伙伴's "行，重新抽……抽到了：「你值得被爱，也值得
+# 被好好对待。」", a card that isn't in the deck. Cards are drawn on the page, one a day (the page now answers a plain
+# "再抽一张" itself, see R.card); this is for the rest ("帮我抽张卡看看运气", talk about today's card, old pages).
+CARD_TALK = re.compile(r"彩虹卡|(?:再|重新|重|帮我|给我)(?:抽|翻)(?:一下|一张|一次|张|个)?(?:卡|牌)|(?:再|重新|重)抽一张")
+CARD_NOTE = ("他说到彩虹卡：卡得他自己点菜单里的“今天的彩虹卡”抽，一天一张，抽过的点它能再看一遍；你在聊天里抽不了卡，"
+             "不说“抽到了”，不编卡上的话，也不答应重新抽。照你平常的口气说，不说“页面”“程序”这种词。")
 
 SAVED_NOTE = ("他刚在聊天里说了%s：程序已经按这个排进【他的盘】，也替他存进了资料。直接照【他的盘】说，"
               "不用让他再改资料、再发一次；你前面自己推的时辰、时柱、命宫跟盘上不一样的，就直说前面说得不对，以盘为准。")
@@ -791,9 +833,31 @@ def astro_turn(users):
                                                     bool(ASTRO_MORE.search(users[-1])) and is_astro(users[-2])))
 
 
-def deep_read(users):
-    """He wants his chart / type read in depth (分析、剖析、详细……), not a passing remark."""
-    return astro_turn(users) and bool(DEEP.search(users[-1]))
+def chart_follow(said, ai_before):
+    """After a reply that read his chart (ai_before), a line that names no chart still stays on it when it asks about his
+    fortune (婚姻、孩子、财运、考试、寿命……, or answers "考的是什么" with "升学"), says his sex (asked for 男命女命) or
+    follows up ("准吗", not "你能陪陪我吗，好难受"). "我妈住院了" "嗯" are not chart talk, nor is a picture ("妈妈：你表姐
+    下个月结婚了，你呢？" is his family, not his 姻缘), nor "我洗完澡要准备睡觉了" (ASTRO_MORE's 准)."""
+    said = said.strip()
+    if not said or said.startswith(IMAGE_MARK) or not CHART_SAID.search(ai_before):
+        return False
+    return bool(FORTUNE.search(said) or GENDER.search(said)
+                or len(said) <= 20 and CHART_MORE.search(said) and not FEEL.search(said))
+
+
+def said_gender(lines):
+    """男 / 女 if he said which he is (the latest wins), else None."""
+    for line in reversed(lines):
+        m = GENDER.search(line)
+        if m:
+            return next(g for g in m.groups() if g)
+    return None
+
+
+def deep_read(users, astro=None):
+    """He wants his chart / type read in depth (分析、剖析、详细……), not a passing remark. astro: already settled
+    (astro_now, which also counts chart_follow lines)."""
+    return (astro_turn(users) if astro is None else astro) and bool(DEEP.search(users[-1]))
 
 
 # Cognitive-function stacks (dominant, auxiliary, tertiary, inferior): the usual MBTI reading, so a type is more than its
@@ -838,6 +902,32 @@ BODY = (r"身体[^。！？\n]{0,12}(?:被拖|拖累|消耗|透支|出问题|吃
         r"|疾厄[^。！？\n]{0,24}(?:身体|健康|病)")
 PREDICT = re.compile(r"(?:病|病情|身体|健康|住院|手术|寿命|灾|血光|车祸|官司|破财|离婚)[^。！？\n]{0,24}"
                      r"(?:好转|缓和|稳下来|好起来|加重|恶化|出事|应验|躲不过|化解|有救|没救)")
+# What chart talk still made up (2026-12-01, though the prompt says the program has no 大运 and only these years): 大运 and
+# age ranges ("四十岁前后那几年官杀被引动，容易添丁"), years past 【流年和行运】 ("2035乙卯"), how many children ("一到两个，
+# 偏两个"), and 男命 for someone who never said. Dropped like PREDICT (drop_made_up).
+FUTURE_YEARS = 3  # 【流年和行运】 covers this year and the next two (paipan.years_text)
+DAYUN = (r"大运|起运|交运|(?:[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]?|[金木水火土])[金木水火土]?运(?![气势动作用转营输行])"
+         r"|[二三四五六七八九]十[几多来]岁"
+         r"|(?:[二三四五六七八九]十[一二三四五六七八九]?|\d{2})岁(?:前后|左右|上下|以后|之后|那|这|开始|起|走)"
+         r"|中年以后|晚年(?:会|能|运|才)")
+CHILD_COUNT = r"[一二两三]到[二两三四]个|偏[一二两三四]个"
+SEX_SAID = r"你是[男女]命(?!还是)|你(?:是|这个)(?:个)?[男女](?:的|生|人)(?![朋友]|还是)"  # not "你是男的还是女的"
+HONEST = re.compile(r"没排|不排|排不了|没法排|没有排|说不了|讲不了|给不出|断不了|不讲|不给")  # "大运程序没排，说不了" stays
+
+
+def drop_made_up(reply, sex=None, today=None):
+    """An astrology reply without the 大运, the years past 【流年和行运】, child counts and (when he never said his sex)
+    "你是男命"; a sentence saying the program doesn't have them stays. A paragraph that opens on a year past the table goes
+    whole: the sentences after it are about that year."""
+    end = (today or datetime.date.today()).year + FUTURE_YEARS - 1
+    year = r"(?<!\d)(20\d{2})(?!\d)"
+    paras = [p for p in reply.split("\n") if not (re.match(r"\s*" + year, p) and int(re.match(r"\s*" + year, p).group(1)) > end)]
+    far = sorted({y for p in paras for y in re.findall(year, p) if int(y) > end})
+    bad = re.compile("|".join([DAYUN, CHILD_COUNT] + [r"(?<!\d)(?:%s)(?!\d)" % "|".join(far)] * bool(far)
+                              + [SEX_SAID] * (not sex)))
+    keep = lambda x: not bad.search(x) or HONEST.search(x) and not re.search(SEX_SAID, x)
+    paras = ["".join(x for x in re.findall(r"[^。！？\n]+[。！？]*", p) if keep(x)).strip() for p in paras]
+    return "\n\n".join(p for p in paras if p) or reply
 
 # Birth details he says in chat. A tester (2026-11-24) answered "把出生时间给我" with "大概是下午五点四十左右", "就五点四十"
 # and "17.40": none was recognised (only digits next to 出生 were), so the chart never got its 时辰, 紫微 stayed "排不了"
@@ -932,17 +1022,27 @@ def astro_now(hist):
     """astro_turn, plus a line that gives his birth time ("17.40" after "几点几分出生") so the chart comes with it (a city
     alone doesn't: "我生在农村，从小……" is his story, not a chart question)."""
     users = [str(h.get("content") or "") for h in hist if h.get("role") == "user"]
-    return astro_turn(users[-2:]) or "time" in said_birth(hist)[1]
+    if astro_turn(users[-2:]) or "time" in said_birth(hist)[1]:
+        return True
+    last = max((i for i, h in enumerate(hist) if h.get("role") == "user"), default=-1)
+    return last >= 0 and chart_follow(str(hist[last].get("content") or ""), reply_before(hist, last))
+
+
+def reply_before(hist, i):
+    """The self's reply just before hist[i] ("" if none)."""
+    return next((str(h.get("content") or "") for h in reversed(hist[:i]) if h.get("role") != "user"), "")
 
 
 def astro_run(hist):
-    """The tail of the history that is about star signs and the like (short lines such as "准吗" "嗯" go with it). Even
-    told not to, the selves read whatever he said just before into his chart ("回到家喂完猫……这就是月亮双鱼")."""
+    """The tail of the history that is about star signs and the like (short lines such as "准吗" "嗯" go with it, and
+    chart_follow lines). Even told not to, the selves read whatever he said just before into his chart
+    ("回到家喂完猫……这就是月亮双鱼")."""
     start = last = max((i for i, h in enumerate(hist) if h.get("role") == "user"), default=len(hist))
     for i in range(last, -1, -1):  # his last line always stays (a follow-up astro_turn accepted may not match below)
         said = str(hist[i].get("content") or "")
         if hist[i].get("role") == "user":
-            if i < last and not (is_astro(said) or len(said) <= 12 or len(said) <= 20 and ASTRO_MORE.search(said)):
+            if i < last and not (is_astro(said) or len(said) <= 12 or len(said) <= 20 and ASTRO_MORE.search(said)
+                                 or chart_follow(said, reply_before(hist, i))):
                 break
             start = i
     return hist[start:]
@@ -975,6 +1075,8 @@ def moves(pid):
         return {}
 
 
+# He wants the arguing to stop: no 说出不同看法 route on this turn (the persona's 【不谄媚，也不犟】 hands it back).
+STOP_ARGUING = re.compile(r"别说了|不要说了|不用说了|别讲了|不想听|你不懂|你懂什么|闭嘴|够了|别劝了|不用劝")
 MOVE_PROMPT = ("你在帮一个聊天人格挑这一条回复的路子。下面是几种路子和各自适合的情况：\n%s\n\n"
                "读他最近说的话（最后一句最要紧）和这个人格上一条说了什么，挑最合适的一种。%s只输出编号，比如 m3。")
 
@@ -984,6 +1086,8 @@ def pick_move(pid, users, last_ai, avoid, ask):
     lib = moves(pid)
     if not lib or not users or len(users[-1].strip()) < 2 or astro_turn(users):
         return None
+    if STOP_ARGUING.search(users[-1]):  # "你不懂，你别说了": m9 (说出不同看法) once argued on after that (2026-12-07 eval B05)
+        avoid = list(avoid) + ["m9"]
     menu = "\n".join("%s %s：%s" % (i, m["name"], m["when"]) for i, m in lib.items())
     skip = "这个人格最近两条用过 %s，这次换一种。" % "、".join(avoid) if avoid else ""
     if len(last_ai) >= 150 and "m8" in lib and "m8" not in avoid:  # a full route again on every follow-up read as a template
@@ -994,7 +1098,8 @@ def pick_move(pid, users, last_ai, avoid, ask):
     except LLMError:
         text = ""
     ids = [i for i in re.findall(r"m\d+", text or "") if i in lib and i not in avoid]
-    return ids[0] if ids else random.choice([i for i in lib if i not in avoid] or list(lib))
+    # a failed or unreadable pick falls back to a random route, never to disagreeing (m9 needs something to disagree with)
+    return ids[0] if ids else random.choice([i for i in lib if i not in avoid and i != "m9"] or list(lib))
 
 
 # 实事 (client 2026-11-25, comparing one work-decision question across four apps — should I meet someone before a
@@ -1370,6 +1475,7 @@ def plan_reply(pid, hist, ask, avoid=(), have=()):
     practical = not astro and practical_ask(users, ask)
     last_ai = next((str(h.get("content") or "") for h in reversed(hist) if h.get("role") != "user"), "")
     return {"users": users, "astro": astro, "practical": practical,
+            "sex": said_gender([str(h.get("content") or "") for h in hist if h.get("role") == "user"]),
             "views": [] if astro or practical else pick_views(pid, users, ask),  # the view cards are about feelings
             "move": None if astro or practical else pick_move(pid, users, last_ai, list(avoid), ask),
             "records": {} if astro else records_needed(users, have, ask)}
@@ -1383,16 +1489,26 @@ def reply_limits(pid, plan, cap):
     if pid == "bange" and plan["astro"] and plan["users"] and FUTURE_ASK.search(plan["users"][-1]):
         return PRACTICAL_TOKENS, FUTURE_CAP
     # a full read of his chart / type: the "just met" length limit is for comfort, not for this
-    return CHAT_MAX_TOKENS, REPLY_MAX if deep_read(plan["users"]) else cap
+    return CHAT_MAX_TOKENS, REPLY_MAX if deep_read(plan["users"], plan["astro"]) else cap
+
+
+# "这句我不接" (banned in 导师's 档案 since v5, yet its favourite way to disagree in two live chats 2026-12-07: "但“我没错”
+# 这句，我不接。", "这句我先不接你的“支持”。", and "行，这句我不接。" for "你别说了"). The sentence carries no view of its
+# own, so it goes; what follows says the view.
+NOT_TAKING = r"(?:这|那)(?:句话|句|话)[，,]?\s*我(?:先)?不接|我(?:先)?不接(?:你的|你这|这句|这话|这个)"
 
 
 def finish_reply(pid, plan, msgs, raw, cap, told=False):
     """The model's text -> what he sees: length cap, safety lines, stock endings, the practical tidy, no forecasts."""
     reply = postprocess(msgs[-1]["content"], fit(raw, cap), " ".join(plan["users"]), told, pid)
+    if pid == "bange" and re.search(NOT_TAKING, reply):
+        reply = drop_sentences(reply, NOT_TAKING)
     if plan["practical"]:
         reply = practical_tidy(reply)
     if plan["astro"] and (PREDICT.search(reply) or re.search(BODY, reply)):
         reply = drop_sentences(reply, PREDICT.pattern + "|" + BODY)
+    if plan["astro"]:
+        reply = drop_made_up(reply, plan.get("sex"))
     return reply
 
 
@@ -1419,7 +1535,7 @@ def build_messages(pid, req, know=None, views="", move=None, saved=None, practic
     if astro:
         hist = astro_run(hist)
     last = str(hist[-1].get("content") or "") if hist else ""
-    deep = astro and deep_read([str(h.get("content") or "") for h in hist if h.get("role") == "user"])
+    deep = astro and deep_read([str(h.get("content") or "") for h in hist if h.get("role") == "user"], True)
     chart = birth_chart(req.get("birth")) if astro else None
     # only while he is on it (otherwise it creeps into everything), and only the systems he is asking about; an MBTI-only
     # question ("infj和哪种mbti最适配") gets no chart
@@ -1428,7 +1544,7 @@ def build_messages(pid, req, know=None, views="", move=None, saved=None, practic
     if chart and parts:
         ctx.append(paipan.chart_text(chart, parts))
         if pid == "bange":  # the years 导师 gives 时间节点 from (see FUTURE_NOTE)
-            ctx.append(paipan.years_text(chart, datetime.date.today(), parts=parts))
+            ctx.append(paipan.years_text(chart, datetime.date.today(), n=FUTURE_YEARS, parts=parts))
     if astro and (TYPING.search(last) or deep):
         code = MBTI_TYPE.search(last) or MBTI_TYPE.search(clip(req.get("profile"), 800))
         if code:
@@ -1438,7 +1554,12 @@ def build_messages(pid, req, know=None, views="", move=None, saved=None, practic
     # The selves don't know about each other (user 2026-11-23): no name of, or referral to, the other one.
     now = "【此刻】日期 %s（你心里有数就行，回复里不说今天、今晚这类时间词）。" % datetime.date.today().isoformat()
     if astro:
-        now += ASTRO_NOTE + FUTURE_NOTE[pid] + (ANALYZE_NOTE if deep else "")
+        sex = said_gender([str(h.get("content") or "") for h in req.get("history") or [] if h.get("role") == "user"])
+        now += ASTRO_NOTE + GENDER_NOTE[sex] + FUTURE_NOTE[pid] + (ANALYZE_NOTE if deep else "")
+        if not (req.get("birth") or {}).get("date"):
+            now += NO_BIRTH_NOTE
+    if CARD_TALK.search(last):
+        now += CARD_NOTE
     if saved:
         now += SAVED_NOTE % "、".join(BIRTH_FIELD[k] + saved[k] for k in BIRTH_FIELD if saved.get(k))
     if chart and parts:
@@ -1459,6 +1580,14 @@ def build_messages(pid, req, know=None, views="", move=None, saved=None, practic
     # 接着聊 (user 2026-11-24 "回答还是比较公式化"): after a long reply, the next one used to start the whole arc again
     # (陪 → 列他那几件事 → 不是……是…… → 许可) and list his troubles a second time.
     follow = len(last_ai) >= 150 and not astro
+    # He switched selves within the hour: the opener picked up what he had just said (OPENING_CONT, by design since
+    # 2026-11-22: "换另一个人格像陌生人"), he then brought up something new, and the reply explained the new thing with
+    # the old one ("你最近本来就在怀疑自己，朋友结婚没请你……") — 2 of 5 live runs 2026-12-07. On his first line after the
+    # self spoke first, say the opener was only a nod.
+    full_hist = req.get("history") or []
+    first = next((i for i, h in enumerate(full_hist) if h.get("role") == "user"), 0)
+    if first and all(h.get("role") == "user" for h in full_hist[first:]) and not astro and not practical:
+        now += OPENED_NOTE
     route = moves(pid).get(move) if move else None
     if practical:
         now += (TASK_NOTE if practical == "办事" else PRACTICAL_NOTE) + (PRACTICAL_FOLLOW[practical] if follow else "")
@@ -1476,7 +1605,7 @@ def build_messages(pid, req, know=None, views="", move=None, saved=None, practic
     if pid == "pingzuo":  # 客户：“说长一点，帮我分析化解情绪”；伙伴的档案处处说慢、说短，这里再把长度提一次
         now += "这一条不提问，不用问号。" + ("" if astro or follow or practical else
                "他要是带着情绪、讲了一件压着他的事，就说长一点，说够四五段、每段三四句："
-               "先陪着，再把他这股情绪理一理，再帮他化开一点；他只是随口一句，就短短地回。")
+               "陪着的话一两句就够，多的篇幅说他这件事里具体的东西，把他这股情绪理一理，再帮他化开一点；他只是随口一句，就短短地回。")
     elif "？" in last_ai or "?" in last_ai:  # users: "我说一句问我一句，更累了"
         said = str(hist[-1].get("content") or "").strip() if hist else ""
         now += ("他只回了“%s”，是在答你上一条的问题，不想被接着追问。" % said if len(said) <= 10 else "你上一条问过他了，他也答了。") \
@@ -2326,7 +2455,7 @@ class Handler(BaseHTTPRequestHandler):
     def handle_fb(self, path):
         """/api/fb {p, u, tid, mid, v: 1|-1|0, reply, user}: 👍/👎 on one reply (ref = the tid of the record it rates).
         /api/event {p, u, kind, ...}: what the page said or saw without the model, so the archive has whole conversations:
-          local  {why: crisis|fixed|offline|llm-failed|nudge, user, reply}   scripted replies
+          local  {why: crisis|fixed|offline|llm-failed|nudge|card, user, reply}   scripted replies
           rating {rating: 1-5, note, msgs}                                    the sheet after 结束本次对话"""
         try:
             req = self.read_json(16384)

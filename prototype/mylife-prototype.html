@@ -254,8 +254,9 @@ var ALIAS={bange:'导师',pingzuo:'伙伴'};
 function named(s){return ALIAS.bange?String(s).replace(/半格/g,ALIAS.bange).replace(/平坐/g,ALIAS.pingzuo):s}
 var P={
   bange:{id:'bange',name:ALIAS.bange||'半格',kind:'理性',cls:'b',tg:'o',color:'var(--b)',sub:'另一个你 · 多看半步的那个',
-    pitch:'更清醒的那个你。想把一件事想清楚时找它，它会追问你，不顺着你说。',
-    sug:['我在纠结要不要辞职','帮我理一理','你说得不对','我只想说说','聊聊我的星座','你是谁？']},
+    pitch:'更清醒的那个你。想把一件事想清楚时找它，它不顺着你说，看法不一样会直说。',
+    // 快捷话题像他自己会说的话，不像功能演示（2026-12-07 访谈：第一印象要像聊天，不像工具；“想听听别人不一样的声音”）
+    sug:['有件事我一直想不明白','我在纠结要不要辞职','别顺着我说','我只想说说','聊聊我的星座','你是谁？']},
   pingzuo:{id:'pingzuo',name:ALIAS.pingzuo||'平坐',kind:'陪伴',cls:'p',tg:'g',color:'var(--p)',sub:'另一个你 · 陪你坐着的那个',
     pitch:'更温柔的那个你。不想被分析时找它，它陪你坐着，不急着让你好起来。',
     sug:['我连难过都觉得累','说不上来，就是闷','其实我不是生气，是失望','有句话我一直在心里回放','我还在想他','想聊聊星座','……']}  // 情绪句子块：点一下就交出心里那句（客户《引导提问》第三层）；“……”是什么都不想说
@@ -564,7 +565,7 @@ function goHome(){
   ['bange','pingzuo'].forEach(function(id){
     var p=P[id],c=document.createElement('button');c.className='pcard '+p.cls;c.dataset.p=id;
     var lt=lastText(id);
-    c.innerHTML=''+'<div class="thumb">'+sceneSVG(id,{vb:THUMB_VB[id],par:'xMidYMid slice'})+'</div><div class="top"><div class="kind">'+p.kind+'</div><div class="nm">'+p.name+'</div></div><div class="pitch">'+esc(p.pitch)+'</div>'+(lt?'<div class="last">上次：'+esc(lt)+'</div>':'');
+    c.innerHTML=''+'<div class="thumb">'+sceneSVG(id,{vb:THUMB_VB[id],par:'xMidYMid slice'})+'</div><div class="top"><div class="nm">'+p.name+'</div><div class="kind">'+p.kind+'</div></div><div class="pitch">'+esc(p.pitch)+'</div>'+(lt?'<div class="last">上次：'+esc(lt)+'</div>':'');
     c.addEventListener('click',function(){openChat(id,true,true)});
     box.appendChild(c);
   });
@@ -728,6 +729,8 @@ var R={
   real:/(你是真人|你是人吗|你是AI|你是ai|你是机器人|真的有你)/,
   who:/(你是谁|你叫什么|你是什么人)/,
   celeb:/(你|您)(就|真的|到底)?(是不是|是)(那个)?(黄执中|大麦哥)|(黄执中|大麦哥)(本人|吗)/,  // 只拦“你是不是大麦哥”；让它用大麦哥口吻说话，照常交给大模型
+  // 在聊天里要抽卡、重抽、看今天的卡（只拦明说的；“游戏抽卡又歪了”“我不喜欢今天的彩虹卡”照常交给大模型）
+  card:/彩虹卡.{0,4}(再|重新|重|换)|(抽|翻|看|换|来)(一下|一张|一次|张)?(今天的)?彩虹卡|彩虹卡是(什么|哪张|啥)|^(我|你)?(想|要|能|可以|帮我|给我)*(再|重新|重)?(抽|翻)((一下|一张|一次|张|个)?(卡|牌)|一张|一次)(吗|吧|呗|呀|啊|嘛)?[。！!？?~～\s]*$|^(再|重新)?(换|来)一张(卡)?(吗|吧)?[。！!？?~～\s]*$/,
   exp:/(你也经历过|你经历过|你也有过|你有过吗|你懂什么|你也是这样)/,
   advice:/(怎么办|给点建议|你说我该|我该不该|帮我分析|帮我理|理一理|纠结)/,
   curse:/(渣|恶心|垃圾|贱|烂人|讨厌死|有病)/,
@@ -826,14 +829,22 @@ function colorOf(c){return CARDS.colors.filter(function(x){return x.key===c.c})[
 function pickCard(color){  // 从他选的颜色里抽，最近抽过的先不抽
   var all=CARDS.cards.filter(function(c){return c.c===color}),fresh=all.filter(function(c){return S.cardHist.indexOf(c.id)<0}),pool=fresh.length?fresh:all;
   var c=pool[Math.floor(Math.random()*pool.length)];S.cardHist=S.cardHist.concat(c.id).slice(-21);store.set('cardHist',S.cardHist);return c}
-function dayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dayKey(t){var d=t?new Date(t):new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function setCardDay(id){S.cardDay={d:dayKey(),id:id||null};store.set('cardDay',S.cardDay)}
 function cardDue(){return !!CARDS&&S.cardDay.d!==dayKey()}
 function offerCard(){var m=pendingCard();if(m)return rowFor(m.id);setCardDay();return push({role:'rainbow',opened:false})}
-function pendingCard(){return S.logs[S.cur].filter(function(x){return x.role==='rainbow'&&!x.opened})[0]}
+function pendingCard(){var k=dayKey();return S.logs[S.cur].filter(function(x){return x.role==='rainbow'&&!x.opened&&dayKey(x.t)===k})[0]}
+// 前几天放出来、他没选也没开口就走了的颜色行：留着的话，今天点它抽到的卡写着那天的日期（2026-12-01 一位内测用户 11-27
+// 没选就走了，12-01 回来点了那一行：“时间是错的 今天是12.1”），今天该放的那一行也放不出来。进对话时收掉
+function dropStaleCards(){
+  var k=dayKey(),gone=false;
+  Object.keys(S.logs).forEach(function(p){var n=S.logs[p].length;
+    S.logs[p]=S.logs[p].filter(function(x){return !(x.role==='rainbow'&&!x.opened&&dayKey(x.t)!==k)});gone=gone||S.logs[p].length!==n});
+  if(gone)save();
+}
 // 菜单“今天的彩虹卡”：还没选就把选颜色那一行放出来；选过了就把今天那张再放出来念一遍
-function todaysCard(){
-  if(!CARDS||S.busy)return;
+function todaysCard(){if(CARDS&&!S.busy)showTodaysCard()}
+function showTodaysCard(){
   var id=S.cardDay.d===dayKey()&&cardById(S.cardDay.id)&&S.cardDay.id,row;
   if(!id){
     row=offerCard();row.scrollIntoView({behavior:'smooth',block:'center'});
@@ -905,7 +916,7 @@ function narrate(row,text,cps,voice){
 }
 function openCard(m,row,from){
   var c=cardById(m.card);if(!c||m.opened)return;
-  m.opened=true;save();setCardDay(c.id);paintSuggest();
+  m.opened=true;m.t=Date.now();save();setCardDay(c.id);paintSuggest();  // 卡上的日子是抽的这一刻（颜色行可能是零点前放的）
   openStage(m,row,true,true,from);  // 先量好选的那颗颜色的位置，再把这一行换成翻开的小卡
   paintRainbow(row,m);row.querySelector('.rb-say').textContent='';
   postJSON('/api/card',{u:S.uid,p:S.cur,id:c.id},10000).catch(function(){});  // 记进长期记忆
@@ -1083,15 +1094,26 @@ function logLocal(pid,why,user,from){
 // 只有明确说想死、想自杀才算（压力话、夸张话、“想死你了”“不想活成那样”都不算）；规则同服务端的 CRISIS
 function crisisSaid(t){return /自杀|轻生|结束(自己的)?生命|了结自己|割腕|想死|不想活/.test(String(t).replace(/[得到](想死|不想活)|想死(你|您|他|她|我了)|不想活[成在得]/g,''))}
 var SAFE_SOFT='我在。你这句，我听进去了。先别一个人待着，找个信得过的人陪你一会儿；想找人说说的话，12356 也有人接。';
+// 他在聊天里要抽卡、重抽、看今天的卡：页面自己办，不交给模型（2026-12-01：“重新抽彩虹卡”，伙伴答“抽到了：「你值得被爱，
+// 也值得被好好对待。」”，卡里没有这张）。今天还没抽：放出选颜色那一行；抽过了：一天一张，把今天那张再放出来念一遍
+async function cardAsk(pid){
+  var drawn=S.cardDay.d===dayKey()&&cardById(S.cardDay.id);
+  await say(drawn?(pid==='bange'?'彩虹卡一天一张，今天的是这张。':'彩虹卡一天就一张，今天是这张，再给你翻出来看看。')
+                 :(pid==='bange'?'行，选一个颜色。':'好，凭感觉选一个颜色。'),{wait:400});
+  if(pid!==S.cur)return;
+  if(drawn)return showTodaysCard();
+  var row=offerCard();row.scrollIntoView({behavior:'smooth',block:'center'});
+}
 async function handle(t){
   dropCard();S.busy=true;setSend();
   push({role:'user',text:t});S.userCount[S.cur]++;setSend();  // 输入框的提示跟着变回来
   var pid=S.cur,from=S.logs[pid].length,why='',w=WIPED,reading=Object.keys(PIC_WAIT).map(function(k){return PIC_WAIT[k]});
   try{
     if(reading.length){var ty=typing();await Promise.all(reading);ty.remove();if(pid!==S.cur||w!==WIPED)return}  // 他刚发的图还在看：看完和这句一起回
-    var fixed=R.real.test(t)||R.who.test(t)||R.celeb.test(t)||(pid==='bange'&&R.listen.test(t));  // 身份类问题、半格的“只想说说”走固定回答
-    why=fixed?'fixed':!CHAT.ok?'offline':'';
-    if(fixed||!CHAT.ok||!(await replyLLM(w))){why=why||'llm-failed';if(!fixed&&crisisSaid(t)){why='crisis';await say(SAFE_SOFT,{wait:600})}else await (pid==='bange'?replyBange(t):replyPingzuo(t))}
+    if(CARDS&&R.card.test(t)){why='card';await cardAsk(pid)}  // 抽卡页面自己办（cardAsk）
+    var fixed=!why&&(R.real.test(t)||R.who.test(t)||R.celeb.test(t)||(pid==='bange'&&R.listen.test(t)));  // 身份类问题、半格的“只想说说”走固定回答
+    why=why||(fixed?'fixed':!CHAT.ok?'offline':'');
+    if(why!=='card'&&(fixed||!CHAT.ok||!(await replyLLM(w)))){why=why||'llm-failed';if(!fixed&&crisisSaid(t)){why='crisis';await say(SAFE_SOFT,{wait:600})}else await (pid==='bange'?replyBange(t):replyPingzuo(t))}
     if(w!==WIPED)return;  // 这一轮里他清空了：页面自己说的话不留，也不再发给服务器记
     if(why)logLocal(pid,why,t,from);
   }finally{S.busy=false;setSend();S.shownAt=Date.now();setTimeout(askVoice,GAP)}
@@ -1109,13 +1131,12 @@ function pickHot(){
   var match=sel.filter(function(t){return S.interests.indexOf(t.tag)>-1}),list=match.length?match:sel;
   return list[new Date().getDate()%list.length];
 }
+// 头一回见面的招呼：像人打招呼，说清自己是谁，不念他的资料（2026-12-07 访谈：第一印象要像聊天，不像工具；
+// 原来开口就是“我看了你的画像，狮子座……”）
 function greeting(id){
-  var q=prof(),nick=S.user?S.user.nick:'';
-  if(id==='bange'){
-    var tags=[q.mbti,q.sign?q.sign+'座':null].filter(Boolean);
-    return nick+'。'+(tags.length?'我看了你的画像，'+tags.join('、')+'。先说好，标签我只信一半，另一半看你接下来说什么。':'')+'是什么事，让你想了不止一遍？';
-  }
-  return nick+'，来了啊。'+(q.kw.length>=2?'看了眼你的画像，说你'+q.kw[0]+'、'+q.kw[1]+'。像不像不要紧，':'')+'不用说什么大事，随便说说就行。';
+  var nick=S.user&&S.user.nick?S.user.nick+'，':'';
+  if(id==='bange')return nick+'你好。我是另一个你，想事情多看半步的那个。最近有什么事在心里转？说出来，我照实跟你说。';
+  return nick+'来了啊。我是另一个你，陪你坐着的那个。不用说什么大事，随便说说就行。';
 }
 var inMsg=$('#in-msg');
 function setSend(){$('#btn-send').disabled=S.busy||!inMsg.value.trim();$('#btn-pic').disabled=S.busy;var h=$('#btn-hold');if(h)h.disabled=S.busy||(typeof VOICE!=='undefined'&&VOICE.state==='sending');
@@ -1148,7 +1169,7 @@ async function openChat(id,push_,card){  // card：从首页点卡片进来的�
   if(sc.dataset.p!==id){sc.dataset.p=id;$('#stage').innerHTML=sceneSVG(id)}
   $('#chat-name').innerHTML=esc(p.name)+' <span class="tag '+p.tg+'">'+p.kind+'</span>';
   $('#chat-sub').textContent=p.sub;paintSelf();refreshSelf();
-  renderSuggest();renderAll();setSend();  // 先放好快捷话题再滚到底，不然话题条一出来，最后一行被顶到下面
+  dropStaleCards();renderSuggest();renderAll();setSend();  // 先放好快捷话题再滚到底，不然话题条一出来，最后一行被顶到下面
   var lastT=lastAt(id),heard=lastAt(other(id),'user')>lastT;  // 他后来又跟另一个自己说过话：记忆是共享的，这边先开口接上
   var fid=card&&S.due&&S.due.p===id?S.due.id:null;  // 点的是带红点的卡：开口就说留给他的那件事（这次已进来过也说）
   if(S.entered[id]&&!heard&&!fid){askVoice();return}S.entered[id]=true;
@@ -1157,14 +1178,19 @@ async function openChat(id,push_,card){  // card：从首页点卡片进来的�
   if(fid||heard||(newVisit&&(hasAI||(S.self&&S.self.n))))hasAI=(await openLine(id,fid))||hasAI;
   if(w!==WIPED){S.busy=false;setSend();return}  // 等开场白的时候他清空了：也不补默认招呼（审核 2026-11-26），下次进来再打招呼
   if(!hasAI)await say(greeting(id),{wait:500});
+  // 头一回来、还一句话没说过：先只有招呼和输入框，彩虹卡和“要不要读出来”都等以后（2026-12-07 访谈：第一印象要像聊天，
+  // 不像工具；原来一进来，选颜色那一行就把招呼顶出了聊天框）。他说完第一句、回复出来以后，handle 会问要不要读出来；
+  // 彩虹卡下次进对话时再放
+  if(!talked()){S.busy=false;setSend();return}
   await cardsP;
   if(cardDue()&&S.cur===id&&!pendingCard()&&w===WIPED){await gap();if(S.cur===id&&!pendingCard()&&w===WIPED)offerCard()}
   S.busy=false;setSend();askVoice();
 }
+function talked(){return ['bange','pingzuo'].some(function(k){return S.logs[k].some(function(m){return m.role==='user'})})||!!(S.self&&S.self.n)}
 $('#btn-home').addEventListener('click',goHome);
 // 第一次进对话时问一次要不要把回复读出来（选过就记住；之后用右上角喇叭或设置里的开关改）
 function askVoice(){
-  if(S.autoRead!==null||$('#msgs .vchoice')||$('#msgs .row.rainbow.closed'))return;
+  if(S.autoRead!==null||$('#msgs .vchoice')||$('#msgs .row.rainbow.closed')||!talked())return;  // 头一回：等他说过第一句
   var c=document.createElement('div');c.className='card vchoice';
   c.innerHTML='<p>要把'+esc(P[S.cur].name)+'的回复读出来吗？</p><div class="vbtns"><button class="chip on" data-v="1">读出来</button><button class="chip" data-v="0">先不用</button></div><small>以后随时点右上角的喇叭开关</small>';
   c.addEventListener('click',function(e){
