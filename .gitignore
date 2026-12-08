@@ -1,5 +1,6 @@
 # 客户原始资料，不进入公开仓库
 碎片化思路.txt
+mini-program/project.private.config.json
 
 # 本地密钥（部署到服务器 /etc/mylife/secrets.env），不进仓库
 .secrets/

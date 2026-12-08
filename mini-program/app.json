@@ -1,0 +1,33 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/identity/index",
+    "pages/memory/index",
+    "pages/account/index",
+    "pages/chat/index",
+    "pages/profile/index",
+    "pages/settings/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "MyLifeEcho",
+    "navigationBarBackgroundColor": "#F4F1F7",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F4F1F7"
+  },
+  "networkTimeout": {
+    "request": 120000
+  },
+  "tabBar": {
+    "color": "#6A6577",
+    "selectedColor": "#55477D",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "聊天", "iconPath": "assets/tabs/chat.png", "selectedIconPath": "assets/tabs/chat-active.png" },
+      { "pagePath": "pages/identity/index", "text": "资料", "iconPath": "assets/tabs/profile.png", "selectedIconPath": "assets/tabs/profile-active.png" },
+      { "pagePath": "pages/memory/index", "text": "记忆", "iconPath": "assets/tabs/memory.png", "selectedIconPath": "assets/tabs/memory-active.png" },
+      { "pagePath": "pages/account/index", "text": "设置", "iconPath": "assets/tabs/settings.png", "selectedIconPath": "assets/tabs/settings-active.png" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}

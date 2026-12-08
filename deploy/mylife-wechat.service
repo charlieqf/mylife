@@ -1,0 +1,30 @@
+[Unit]
+Description=MyLifeEcho WeChat Mini Program backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/mylife/secrets.env
+EnvironmentFile=/etc/mylife/wechat.env
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Shanghai
+StateDirectory=mylife-wechat
+StateDirectoryMode=0750
+CacheDirectory=mylife-wechat
+CacheDirectoryMode=0750
+UMask=0077
+ExecStart=/usr/bin/env MYLIFE_BIND=127.0.0.1 MYLIFE_PORT=18961 MYLIFE_DATA=/var/lib/mylife-wechat MYLIFE_CACHE=/var/cache/mylife-wechat /usr/bin/python3 /opt/mylife-wechat/app/wechat_server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+page {
+  background: #f4f1f7;
+  color: #27243c;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 29rpx;
+  line-height: 1.6;
+}
+view, text, scroll-view, button, input, textarea { box-sizing: border-box; }
+button { color: inherit; font-size: inherit; line-height: inherit; margin: 0; padding: 0; border-radius: 0; background: transparent; }
+button::after { border: 0; }
+.sheet { padding: 30rpx 38rpx 56rpx; }
+.title { font-size: 54rpx; font-weight: 650; line-height: 1.15; letter-spacing: -2rpx; }
+.muted { color: #66617b; }
+.small { font-size: 24rpx; }
+.section { margin-top: 36rpx; }
+.section-title { font-size: 29rpx; font-weight: 650; margin-bottom: 12rpx; }
+.card { padding: 28rpx; background: #fff; border-radius: 24rpx; border: 1rpx solid #e7e0ee; }
+.primary { margin-top: 28rpx; padding: 19rpx 26rpx; color: #fff; background: #3e375d; border-radius: 19rpx; font-weight: 600; }
+.primary[disabled] { color: #fff; background: #766c8c; opacity: .7; }
+.text-button { color: #50476a; padding: 10rpx 0; text-align: left; }
+.danger { color: #962d45; }
+.row { display: flex; align-items: center; gap: 14rpx; }
+.space { justify-content: space-between; }
+.field { min-height: 86rpx; background: #fff; padding: 18rpx 23rpx; border: 1rpx solid #ded5e6; border-radius: 18rpx; }
+.pill { padding: 7rpx 16rpx; border-radius: 100rpx; background: #efeaf4; font-size: 24rpx; }
+.selected { color: #fff; background: #514568; }
+.badge { font-size: 22rpx; color: #514568; padding: 2rpx 13rpx; border-radius: 25rpx; background: #f3ecfa; }
+.empty { padding: 20rpx 0; color: #66617b; }

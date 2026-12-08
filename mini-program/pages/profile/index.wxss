@@ -1,0 +1,8 @@
+.profile-intro { margin-top: 14rpx; }
+.sheet input.field, .sheet .primary { display: block; width: 100%; }
+.birth-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18rpx; }
+.slot-hint { margin: 12rpx 0 8rpx; }
+.choices { flex-wrap: wrap; }
+.portrait-item { margin-top: 18rpx; }
+.portrait-feedback, .detail { margin-top: 18rpx; }
+.detail-title { font-weight: 600; }

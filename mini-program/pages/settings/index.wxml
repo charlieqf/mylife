@@ -1,0 +1,150 @@
+<view class="sheet">
+  <view wx:if="{{ready && tabs.length}}" class="tabs">
+    <button wx:for="{{tabs}}" wx:key="id" class="pill {{section === item.id ? 'selected' : ''}}" disabled="{{clearing}}" data-value="{{item.id}}" bindtap="chooseSection">{{item.label}}</button>
+  </view>
+
+  <block wx:if="{{tab && !ready}}">
+    <view class="title">{{tab === 'memory' ? '共同记忆' : '设置'}}</view>
+    <button class="primary" bindtap="switchHome">去聊天</button>
+  </block>
+  <block wx:elif="{{section === 'general'}}">
+    <view class="title">设置</view>
+    <view class="section">
+      <view class="section-title">热点兴趣</view>
+      <view class="row settings-choices">
+        <button wx:for="{{interests}}" wx:key="label" class="pill {{item.active ? 'selected' : ''}}" data-value="{{item.label}}" bindtap="toggleInterest">{{item.label}}</button>
+      </view>
+    </view>
+    <view class="card section">
+      <button class="text-button" bindtap="openProfile">修改资料并重新生成画像</button>
+      <button class="text-button" bindtap="exportChats">导出聊天记录</button>
+      <button class="text-button" data-value="records" bindtap="chooseSection">我的记录 · 饮食、睡眠、心情</button>
+      <button class="text-button danger" disabled="{{clearing}}" bindtap="clearChats">清空聊天记录和记忆</button>
+    </view>
+    <view class="card section">
+      <view class="section-title">关于 MyLifeEcho</view>
+      <view class="small muted">导师和伙伴都是 AI 生成的角色，不提供医疗、法律或投资建议。</view>
+      <button class="text-button" bindtap="openAdmin">管理后台 · 本机演示</button>
+    </view>
+  </block>
+  <block wx:elif="{{section === 'voice'}}">
+    <view class="title">声音</view>
+    <view wx:if="{{demo}}" class="small muted section">本地演示可以调整设置。朗读需要连接语音服务。</view>
+    <view wx:for="{{voices}}" wx:key="id" class="card section">
+      <view class="section-title">{{item.name}}</view>
+      <view class="row">
+        <button class="pill {{item.gender === 'male' ? 'selected' : ''}}" data-id="{{item.id}}" data-value="male" bindtap="changeGender">男声</button>
+        <button class="pill {{item.gender === 'female' ? 'selected' : ''}}" data-id="{{item.id}}" data-value="female" bindtap="changeGender">女声</button>
+      </view>
+      <picker wx:if="{{item.choices.length}}" range="{{item.choices}}" range-key="name" value="{{item.activeVoice < 0 ? 0 : item.activeVoice}}" data-id="{{item.id}}" aria-label="音色" bindchange="selectVoice">
+        <view class="field row space voice-label"><text>音色</text><text>{{item.choices[item.activeVoice < 0 ? 0 : item.activeVoice].name}}</text></view>
+      </picker>
+      <view class="row space voice-label"><text>语速</text><text class="muted">{{item.cps}} 字／秒</text></view>
+      <slider min="35" max="75" value="{{item.cps * 10}}" activeColor="#625081" data-id="{{item.id}}" bindchange="changeSpeed" />
+      <view class="row space"><text>自动朗读</text><switch checked="{{item.auto}}" color="#625081" data-id="{{item.id}}" bindchange="changeAuto" /></view>
+      <view wx:if="{{item.measured}}" class="small muted">上次试听约 {{item.measured}} 字／秒</view>
+      <button class="text-button" data-id="{{item.id}}" bindtap="previewVoice">{{previewing === item.id ? '停止试听' : '试听'}}</button>
+    </view>
+  </block>
+
+  <block wx:elif="{{section === 'memory'}}">
+    <view class="title">共同记忆</view>
+    <view class="muted section">导师和伙伴都可以参考这些摘要。</view>
+    <view wx:if="{{memory}}" class="card section">
+      <view class="small muted">认识第 {{memory.days}} 天 · 你说过 {{memory.msgs}} 句话</view>
+      <view wx:if="{{memory.portrait}}">{{memory.portrait}}</view>
+    </view>
+    <view wx:if="{{demo}}" class="empty">本地演示不生成共同记忆。</view>
+    <view wx:elif="{{busy}}" class="empty">正在读取…</view>
+    <button wx:elif="{{loadError}}" class="text-button danger" bindtap="refresh">{{loadError}} · 重试</button>
+    <view wx:elif="{{!notes.length}}" class="empty">还没有记忆。聊过几次后，可以回来看看。</view>
+    <block wx:else>
+      <view class="card section" wx:for="{{notes}}" wx:key="id">
+        <view>{{item.text}}</view>
+        <view class="row space"><text class="small muted">{{item.d}}</text><button class="text-button small danger" data-id="{{item.id}}" disabled="{{clearing}}" bindtap="forget">删除</button></view>
+      </view>
+    </block>
+  </block>
+
+  <block wx:elif="{{section === 'records'}}">
+    <view class="title">生活记录</view>
+    <view class="muted section">从聊天里整理的记录可能有误，可以删除。</view>
+    <view class="row kinds">
+      <button wx:for="{{recordTabs}}" wx:key="id" class="pill {{kind === item.id ? 'selected' : ''}}" disabled="{{clearing}}" data-value="{{item.id}}" bindtap="chooseKind">{{item.label}}</button>
+    </view>
+    <view wx:if="{{demo}}" class="empty">本地演示不生成生活记录。</view>
+    <view wx:elif="{{busy}}" class="empty">正在读取…</view>
+    <button wx:elif="{{loadError}}" class="text-button danger" bindtap="refresh">{{loadError}} · 重试</button>
+    <view wx:elif="{{!records.length}}" class="empty">还没有这类记录。</view>
+    <block wx:else>
+      <view class="card section" wx:for="{{records}}" wx:key="id">
+        <view class="section-title">{{item.title}}</view>
+        <view wx:if="{{item.detail}}">{{item.detail}}</view>
+        <view class="row space"><text class="small muted">{{item.date}}</text><button class="text-button small danger" data-id="{{item.id}}" disabled="{{clearing}}" bindtap="removeRecord">删除</button></view>
+      </view>
+    </block>
+    <button wx:if="{{records.length && !busy && !loadError}}" class="text-button danger section" disabled="{{clearing}}" bindtap="clearRecords">清除这一类记录</button>
+  </block>
+
+  <block wx:elif="{{section === 'admin'}}">
+    <view class="title">管理后台</view>
+    <view class="muted small section">原型演示 · 对话和反馈来自这个账号的本机数据。</view>
+    <view class="tabs">
+      <button wx:for="{{adminTabs}}" wx:key="id" class="pill {{adminTab === item.id ? 'selected' : ''}}" data-value="{{item.id}}" bindtap="chooseAdminTab">{{item.label}}</button>
+    </view>
+    <view wx:if="{{adminTab === 'log' || adminTab === 'persona'}}" class="row">
+      <button wx:for="{{characters}}" wx:key="id" class="pill {{adminPersona === item.id ? 'selected' : ''}}" data-value="{{item.id}}" bindtap="chooseAdminPersona">{{item.name}}</button>
+    </view>
+    <block wx:if="{{adminTab === 'log'}}">
+      <view class="card section">发言 {{admin.userMessages}} · 点赞 {{admin.up}} · 点踩 {{admin.down.length}} · 感受评分 {{admin.rating}}</view>
+      <view class="section-title section">被点踩的回复</view>
+      <view wx:for="{{admin.down}}" wx:key="id" class="card">{{item.text}}</view>
+      <view wx:if="{{!admin.down.length}}" class="muted small">暂无</view>
+      <view class="section-title section">会话反馈</view>
+      <view wx:for="{{admin.sessions}}" wx:key="at" class="card">{{item.rating}} 分 · {{item.msgs}} 条消息 {{item.note}}</view>
+      <view wx:if="{{!admin.sessions.length}}" class="muted small">暂无</view>
+      <view class="section-title section">完整记录</view>
+      <view wx:for="{{admin.messages}}" wx:key="id" class="card">{{item.role === 'user' ? '你' : 'AI'}}：{{item.text}}</view>
+    </block>
+    <view wx:elif="{{adminTab === 'persona'}}" class="card section">
+      <view class="small muted">当前模型 {{personaModel || '连接服务后可查看'}} · 人格档案只读</view>
+      <text user-select>{{personaDocument || loadError || '正式人格档案由服务端提供。'}}</text>
+    </view>
+    <block wx:elif="{{adminTab === 'portrait'}}">
+      <view wx:for="{{admin.profileFields}}" wx:key="label" class="card section">{{item.label}} · {{item.value || '未填'}}</view>
+      <view wx:for="{{admin.profileFacts}}" wx:key="key" class="card section">
+        <view>{{item.label}}</view>
+        <view class="small muted">{{item.text}} · {{item.feedback === 1 ? '像我' : item.feedback === -1 ? '不像我' : '未标'}}</view>
+      </view>
+    </block>
+    <block wx:elif="{{adminTab === 'voice'}}">
+      <view wx:if="{{demo || loadError}}" class="muted small section">{{loadError || '腾讯云音色表需要连接服务。'}}</view>
+      <view wx:for="{{admin.catalog}}" wx:key="id" class="card section">
+        <view>{{item.name}} · {{item.id}}</view>
+        <view class="small muted">{{item.desc}} · 默认 {{item.baseCps}} 字／秒</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="muted small">这些话题来自原型示例，可控制聊天菜单的候选项。</view>
+      <view wx:for="{{admin.topics}}" wx:key="id" class="card section row space">
+        <view>{{item.title}}</view>
+        <switch checked="{{item.enabled}}" data-id="{{item.id}}" color="#625081" bindchange="toggleTopic" />
+      </view>
+    </block>
+  </block>
+
+  <block wx:else>
+    <view class="title">数据与隐私</view>
+    <view class="card section">
+      <block wx:if="{{demo}}">
+        <view>本地演示的昵称、资料、对话和声音偏好保存在当前设备。</view>
+      </block>
+      <block wx:else>
+        <view>微信登录提供账号标识。昵称、选填资料和可翻阅的聊天记录保存在当前设备。</view>
+        <view>发送消息时，聊天上下文和选填的资料会发送给 MyLifeEcho 服务与所用模型，用于生成回复、整理共同记忆和生活记录。选图后图片用于识别内容，语音输入时录音用于转文字，朗读时回复文本用于语音合成。</view>
+        <view>你可以删除单条记忆、单条生活记录，或清除该小程序账号在 MyLifeEcho 服务中的数据。</view>
+      </block>
+    </view>
+    <button wx:if="{{ready}}" class="text-button danger section" disabled="{{clearing}}" bindtap="erase">退出并清除全部数据</button>
+  </block>
+</view>

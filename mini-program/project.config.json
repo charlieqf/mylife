@@ -1,0 +1,12 @@
+{
+  "appid": "wx799b7f6b3261a1b8",
+  "compileType": "miniprogram",
+  "projectname": "MyLifeEcho",
+  "miniprogramRoot": "./",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "minified": true
+  },
+  "isGameTourist": false
+}

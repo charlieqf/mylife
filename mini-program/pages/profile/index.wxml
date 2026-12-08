@@ -1,0 +1,86 @@
+<view class="sheet">
+  <block wx:if="{{!ready}}">
+    <view class="title">我的资料</view>
+    <button class="primary" bindtap="switchHome">去聊天</button>
+  </block>
+  <block wx:elif="{{mode === 'edit'}}">
+    <view class="title">{{nicknameOnly ? '怎么称呼你？' : '我的资料'}}</view>
+    <view class="muted profile-intro">{{nicknameOnly ? '昵称可以不填。' : '所有资料均可选填，之后也能在这里修改。'}}</view>
+    <view wx:if="{{!onboarding || nicknameOnly}}" class="section">
+      <view wx:if="{{!nicknameOnly}}" class="section-title">称呼</view>
+      <input class="field" value="{{profile.nick}}" maxlength="12" placeholder="昵称（选填）" data-field="nick" bindinput="editText" />
+    </view>
+    <button wx:if="{{nicknameOnly}}" class="primary" bindtap="enterDetails">开始</button>
+    <block wx:else>
+      <view class="birth-fields section">
+        <view>
+          <view class="section-title">生日</view>
+          <picker mode="date" start="1930-01-01" end="{{today}}" value="{{profile.date || '1995-06-15'}}" bindchange="chooseDate">
+            <view class="field">{{profile.date || '选择日期'}}</view>
+          </picker>
+          <button wx:if="{{profile.date}}" class="text-button small" bindtap="clearDate">清除生日</button>
+        </view>
+        <view>
+          <view class="section-title">出生时间</view>
+          <picker mode="time" value="{{profile.time || '12:00'}}" bindchange="chooseTime">
+            <view class="field">{{profile.time || '选择时间'}}</view>
+          </picker>
+          <button wx:if="{{profile.time || profile.slot}}" class="text-button small" bindtap="clearTime">清除出生时间</button>
+        </view>
+      </view>
+      <view class="small muted slot-hint">记不清具体时间时，可以选一个大概时段</view>
+      <view class="row choices">
+        <button wx:for="{{slots}}" wx:key="*this" class="pill {{profile.slot === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="chooseSlot">{{item}}</button>
+      </view>
+      <view class="section">
+        <view class="section-title">出生城市</view>
+        <input class="field" value="{{profile.city}}" data-field="city" maxlength="40" placeholder="如杭州、浙江湖州、悉尼" bindinput="editText" />
+        <view class="small muted profile-intro">用于占星和八字的时间校正。</view>
+      </view>
+      <view class="section">
+        <view class="section-title">MBTI</view>
+        <picker range="{{types}}" value="{{typeIndex}}" bindchange="chooseType">
+          <view class="field row space"><text>{{types[typeIndex]}}</text><text class="muted">选择</text></view>
+        </picker>
+      </view>
+      <view class="section">
+        <view class="section-title">血型</view>
+        <view class="row choices">
+          <button wx:for="{{bloodTypes}}" wx:key="*this" class="pill {{profile.blood === item ? 'selected' : ''}}" data-value="{{item}}" bindtap="chooseBlood">{{item || '不知道'}}</button>
+        </view>
+      </view>
+      <view class="muted small section">出生信息用于排盘和生成画像。画像供聊天参考。</view>
+      <button class="primary" bindtap="save">{{onboarding ? '生成我的画像' : '保存并重新生成画像'}}</button>
+      <button wx:if="{{onboarding}}" class="text-button small" bindtap="skip">跳过，直接聊</button>
+      <button wx:if="{{tab}}" class="text-button" bindtap="openPortrait">查看我的性格画像</button>
+    </block>
+  </block>
+
+  <block wx:else>
+    <view class="title">我的性格画像</view>
+    <view class="row space profile-intro">
+      <text class="muted small">{{profile.nick ? profile.nick + '，这是它们眼中的你' : '这是它们眼中的你'}}</text>
+      <button class="text-button small" bindtap="edit">改资料</button>
+    </view>
+    <view wx:if="{{keywords.length}}" class="row choices">
+      <text wx:for="{{keywords}}" wx:key="*this" class="pill">{{item}}</text>
+    </view>
+    <view class="muted small profile-intro">两位角色可以参考此画像。标为“不像我”的条目会在对话中注明。</view>
+    <view wx:if="{{demo}}" class="muted small profile-intro">本地演示提供基础画像。完整排盘和 AI 扩展解读需要连接服务。</view>
+    <view wx:if="{{busy}}" class="muted small profile-intro">正在计算排盘和生成扩展画像…</view>
+    <button wx:if="{{error && !busy}}" class="text-button danger small" bindtap="openPortrait">{{error}} 重试</button>
+    <view wx:for="{{items}}" wx:key="key" class="section card portrait-item">
+      <view class="section-title">{{item.label}}</view>
+      <view class="{{item.miss ? 'muted' : ''}}">{{item.text}}</view>
+      <view wx:for="{{item.details}}" wx:for-item="detail" wx:key="h" class="detail">
+        <view class="detail-title">{{detail.h}}</view>
+        <view class="muted">{{detail.t}}</view>
+      </view>
+      <view wx:if="{{!item.miss}}" class="row portrait-feedback">
+        <button class="pill {{item.feedback === 1 ? 'selected' : ''}}" bindtap="feedback" data-key="{{item.key}}" data-value="1">像我</button>
+        <button class="pill {{item.feedback === -1 ? 'selected' : ''}}" bindtap="feedback" data-key="{{item.key}}" data-value="-1">不像我</button>
+      </view>
+    </view>
+    <button wx:if="{{onboarding}}" class="primary" bindtap="goChat">好，去聊天</button>
+  </block>
+</view>

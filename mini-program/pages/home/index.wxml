@@ -1,0 +1,36 @@
+<view class="sheet home">
+  <view class="hero">
+    <view class="skyline" aria-hidden="true"><view class="sun"></view><view class="ridge"></view><view class="shore"></view></view>
+    <view class="hero-copy">
+      <view class="brand">MyLifeEcho</view>
+      <view class="title">{{nick ? nick + '，现在想怎么聊？' : '现在想怎么聊？'}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!ready}}" class="entry card">
+    <view wx:if="{{configured}}" class="muted">登录后可以与导师或伙伴对话。对话会交由 AI 服务生成回复，并用于两位角色的共享记忆。</view>
+    <view wx:elif="{{preview}}" class="muted">本地演示。回复来自预设示例，对话保存在当前设备。</view>
+    <view wx:else class="muted">MyLifeEcho 服务尚未配置。</view>
+    <button wx:if="{{configured || preview}}" class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="start">{{configured ? '微信登录' : '进入本地演示'}}</button>
+    <button class="text-button small" data-section="privacy" bindtap="openSettings">了解数据如何使用</button>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{demo}}" class="preview-label">本地演示 · 示例回复</view>
+    <view class="cards">
+      <button wx:for="{{cards}}" wx:key="id" class="persona {{item.id}}" hover-class="pressed" data-id="{{item.id}}" data-follow="{{item.follow}}" bindtap="openChat">
+        <view class="row space">
+          <view class="row">
+            <view class="mark {{item.id}}" aria-hidden="true"><view></view><view></view></view>
+            <view class="persona-name">{{item.name}}</view>
+          </view>
+          <text class="arrow" aria-hidden="true">→</text>
+        </view>
+        <view class="purpose">{{item.purpose}}</view>
+        <view class="description">{{item.description}}</view>
+        <view wx:if="{{item.follow}}" class="follow">有件上次聊过的事</view>
+        <view wx:elif="{{item.preview}}" class="last">{{item.preview}}</view>
+      </button>
+    </view>
+  </block>
+</view>

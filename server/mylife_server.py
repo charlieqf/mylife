@@ -265,8 +265,9 @@ ALIAS_NOTE = ("【名字】你在界面上叫“%s”。名字只是个称呼，
 NAME_NOTE = {"导师": "叫“导师”不等于比他高一辈：不说教，不讲大道理，不布置作业，不叫他“同学”“孩子”，不说“作为你的导师”；"
                      "你跟他站在同一边，只是多看半步。",
              "伙伴": "“伙伴”就是陪他一起走的那个，不端着，不说“作为你的伙伴”。"}
-PERSONA_DIR = os.environ.get("MYLIFE_PERSONAS", os.path.join(HERE, "personas"))
-PROMPT_DIR = os.path.join(HERE, "prompts")
+ASSET_ROOT = HERE if os.path.isdir(os.path.join(HERE, "prompts")) else os.path.dirname(HERE)
+PERSONA_DIR = os.environ.get("MYLIFE_PERSONAS", os.path.join(ASSET_ROOT, "personas"))
+PROMPT_DIR = os.path.join(ASSET_ROOT, "prompts")
 STYLE_PATH = os.environ.get("MYLIFE_STYLE", os.path.join(PROMPT_DIR, "de-ai-style.txt"))
 SELF_FRAME_PATH = os.environ.get("MYLIFE_SELF_FRAME", os.path.join(PROMPT_DIR, "self-frame.txt"))
 CLOSING_PATH = os.environ.get("MYLIFE_CLOSING_STYLE", os.path.join(PROMPT_DIR, "closing-style.txt"))
@@ -1791,6 +1792,8 @@ def build_opening(pid, req, know=None, just=None, follow=None):
 
 # ---------------------------------------------------------------- app state
 class App:
+    cache_audio = True
+    archive_images = True
     def __init__(self):
         sid = os.environ.get("TENCENT_SECRET_ID", "")
         skey = os.environ.get("TENCENT_SECRET_KEY", "")
@@ -1972,12 +1975,13 @@ class App:
             raise LLMError(err)
         ms, pid = int((time.time() - t0) * 1000), str(req.get("p") or "")
         tid = self.log("image", who, pid if pid in PERSONAS else None, req, reply=text, model=model, ms=ms, bytes=len(raw))
-        try:
-            os.makedirs(IMAGE_DIR, exist_ok=True)
-            with open(os.path.join(IMAGE_DIR, "%s-%s.%s" % (datetime.date.today().isoformat(), tid, m.group(1).replace("jpeg", "jpg"))), "wb") as f:
-                f.write(raw)
-        except OSError:
-            pass  # the description still goes back
+        if self.archive_images:
+            try:
+                os.makedirs(IMAGE_DIR, exist_ok=True)
+                with open(os.path.join(IMAGE_DIR, "%s-%s.%s" % (datetime.date.today().isoformat(), tid, m.group(1).replace("jpeg", "jpg"))), "wb") as f:
+                    f.write(raw)
+            except OSError:
+                pass  # the description still goes back
         return {"seen": fit(text, 1500), "model": model, "ms": ms, "tid": tid}
 
     def closing(self, pid, req, who):
@@ -2187,11 +2191,12 @@ class App:
     def chunk_audio(self, text, voice, speed, rate, emotion):
         key = hashlib.sha256(f"{voice}|{speed}|{rate}|{emotion or ''}|{text}".encode("utf-8")).hexdigest()
         path = os.path.join(CACHE_DIR, key[:2], key + ".mp3")
-        try:
-            with open(path, "rb") as f:
-                return f.read(), True
-        except OSError:
-            pass
+        if self.cache_audio:
+            try:
+                with open(path, "rb") as f:
+                    return f.read(), True
+            except OSError:
+                pass
         if not self._bump("tts_chars", len(text), DAILY_CHAR_CAP):
             raise TTSError("DailyCap", "今日朗读字数已达上限")
         for tries in range(4):  # a long reply is 6-12 chunks at once; some voices refuse that many ("AccessLimit")
@@ -2202,11 +2207,12 @@ class App:
                 if e.code not in ("LimitExceeded.AccessLimit", "RequestLimitExceeded") or tries == 3:
                     raise
                 time.sleep(0.6 * (tries + 1) + random.random() * 0.6)
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".%d.tmp" % threading.get_ident()
-        with open(tmp, "wb") as f:
-            f.write(data)
-        os.replace(tmp, path)
+        if self.cache_audio:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".%d.tmp" % threading.get_ident()
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
         return data, False
 
     def speak(self, text, voice_id, cps, persona):

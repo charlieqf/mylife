@@ -1,0 +1,5 @@
+.tabs { display: flex; flex-wrap: wrap; gap: 9rpx; margin-bottom: 24rpx; }
+.kinds { margin-top: 14rpx; }
+.voice-label { margin-top: 18rpx; }
+.card view + view { margin-top: 8rpx; }
+.settings-choices { flex-wrap: wrap; }

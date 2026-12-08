@@ -1,0 +1,113 @@
+<view class="chat {{persona.id}} {{full ? 'full' : ''}}">
+  <view class="chat-top">
+    <view class="row space">
+      <view class="row">
+        <text wx:if="{{demo}}" class="badge">示例回复</text>
+        <text wx:else class="badge">AI 生成</text>
+        <text class="small muted">虚构角色</text>
+      </view>
+      <view class="row">
+        <button wx:if="{{!demo}}" class="text-button small" bindtap="toggleAuto">自动朗读{{auto ? '开' : '关'}}</button>
+        <button class="text-button small" bindtap="toggleMenu">菜单</button>
+      </view>
+    </view>
+    <view class="row space">
+      <button class="text-button small" disabled="{{busy}}" bindtap="switchPersona">换成{{other.name}} →</button>
+      <button class="text-button small" disabled="{{busy}}" bindtap="finish">结束本次对话</button>
+    </view>
+  </view>
+  <view wx:if="{{!full}}" class="chat-scene" aria-hidden="true"><view></view><view></view></view>
+  <button class="grip" bindtap="toggleFull" bindtouchstart="gripStart" bindtouchend="gripEnd" aria-label="{{full ? '还原聊天面板' : '展开聊天面板'}}"><view></view></button>
+  <scroll-view class="feed" scroll-y scroll-into-view="{{anchor}}" scroll-with-animation>
+    <view class="feed-body">
+      <block wx:for="{{messages}}" wx:key="id">
+        <view wx:if="{{item.role === 'divider'}}" id="{{item.id}}" class="divider">{{item.text}}</view>
+        <view wx:elif="{{item.role === 'card'}}" id="{{item.id}}" class="turn">
+          <button class="card rainbow-card" style="border-color: {{item.rainbow.color.hex}}" data-id="{{item.id}}" bindtap="openCard">
+            <view class="small muted">彩虹卡 · {{item.rainbow.color.name}}</view>
+            <view>{{item.text}}</view>
+          </button>
+        </view>
+        <view wx:elif="{{item.role === 'topic'}}" id="{{item.id}}" class="turn">
+          <view class="card">
+            <view class="small muted">热点 · 示例</view>
+            <view>{{item.text}}</view>
+            <view class="small muted">{{item.detail}}</view>
+            <button class="text-button small" data-id="{{item.topic}}" bindtap="replyTopic">聊聊这个</button>
+          </view>
+        </view>
+        <view wx:else id="{{item.id}}" class="turn {{item.role}}">
+          <block wx:if="{{item.picture}}">
+            <image class="chat-photo" src="{{item.picture}}" mode="aspectFit" data-id="{{item.id}}" bindtap="previewPicture" />
+            <text wx:if="{{item.pictureError}}" class="small danger">图片暂未识别</text>
+          </block>
+          <view wx:else class="bubble" data-id="{{item.id}}" bindlongpress="chooseText">{{item.text}}</view>
+          <button wx:if="{{item.failed}}" class="text-button small danger" data-id="{{item.id}}" bindtap="editFailed">未收到回复 · 编辑重发</button>
+          <view wx:if="{{item.role === 'assistant' && !item.fixed}}" class="row actions">
+            <button wx:if="{{!demo}}" class="text-button small" data-id="{{item.id}}" bindtap="play">{{playing === item.id ? '停止' : '朗读'}}</button>
+            <button class="text-button small" data-id="{{item.id}}" bindtap="copyMessage">复制</button>
+            <button class="text-button small {{item.vote === 1 ? 'voted' : ''}}" data-id="{{item.id}}" data-value="1" bindtap="vote">有帮助</button>
+            <button class="text-button small {{item.vote === -1 ? 'voted' : ''}}" data-id="{{item.id}}" data-value="-1" bindtap="vote">没帮助</button>
+          </view>
+        </view>
+      </block>
+      <button wx:if="{{offerDailyCard && !cardColors.length}}" class="text-button small" bindtap="dailyCard">选一张今天的彩虹卡</button>
+      <view wx:if="{{cardColors.length}}" class="card">
+        <view class="section-title">选一个今天的颜色</view>
+        <view class="row chat-wrap">
+          <button wx:for="{{cardColors}}" wx:key="key" class="pill" style="background-color:{{item.hex}}" data-id="{{item.key}}" bindtap="drawCard">{{item.name}}</button>
+        </view>
+        <button class="text-button small" bindtap="closeCard">先不选，直接聊</button>
+      </view>
+      <view wx:if="{{busy}}" class="small muted pending">请稍候…</view>
+    </view>
+  </scroll-view>
+  <view class="composer">
+    <scroll-view wx:if="{{showStarters}}" class="starters" scroll-x>
+      <button wx:for="{{persona.starters}}" wx:key="*this" class="pill" disabled="{{busy}}" data-text="{{item}}" bindtap="starter">{{item}}</button>
+    </scroll-view>
+    <view class="row">
+      <button class="text-button small chat-tool" disabled="{{busy}}" bindtap="toggleVoiceInput">{{voiceInput ? '键盘' : '语音'}}</button>
+      <button wx:if="{{voiceInput}}" class="message-input hold" disabled="{{busy}}" catchtouchstart="recordStart" catchtouchmove="recordMove" catchtouchend="recordEnd" catchtouchcancel="recordCancel">{{recording ? (cancelRecording ? '松开取消' : '松开识别 · 上滑取消') : '按住说话'}}</button>
+      <textarea wx:else class="message-input" auto-height maxlength="2000" value="{{draft}}" placeholder="想说点什么" confirm-type="send" bindinput="draft" bindconfirm="send" />
+      <button class="text-button small chat-tool" disabled="{{busy || recording}}" bindtap="sendPictures">图片</button>
+      <button wx:if="{{!voiceInput}}" class="send" loading="{{busy}}" disabled="{{!draft || busy}}" bindtap="send">发送</button>
+    </view>
+  </view>
+  <view wx:if="{{menu || currentCard || endDialog || selectText}}" class="chat-overlay">
+    <view wx:if="{{menu}}" class="card chat-sheet">
+      <button class="text-button" bindtap="switchPersona">换成{{other.name}}聊</button>
+      <button class="text-button" data-section="voice" bindtap="openSection">{{persona.name}}的声音</button>
+      <button class="text-button" data-section="portrait" bindtap="openSection">我的性格画像</button>
+      <button class="text-button" data-section="memory" bindtap="openSection">它们对你的了解</button>
+      <button class="text-button" data-section="records" bindtap="openSection">我的记录</button>
+      <button class="text-button" bindtap="dailyCard">今天的彩虹卡</button>
+      <button class="text-button" bindtap="hotTopic">聊聊今天的热点</button>
+      <button class="text-button" bindtap="finish">结束本次对话</button>
+      <button class="text-button" data-section="general" bindtap="openSection">设置</button>
+      <button class="text-button small muted" bindtap="toggleMenu">关闭</button>
+    </view>
+    <view wx:elif="{{currentCard}}" class="card chat-sheet card-reveal" style="border-color:{{currentCard.color.hex}}">
+      <view class="small muted">彩虹卡 · {{currentCard.color.name}} · {{currentCard.color.theme}}</view>
+      <view class="section-title">{{currentCard.t}}</view>
+      <view class="muted">{{currentCard.q}}</view>
+      <button wx:if="{{!demo}}" class="text-button small" bindtap="readCard">再听一遍</button>
+      <button class="primary" bindtap="closeCard">收下</button>
+    </view>
+    <view wx:elif="{{endDialog}}" class="card chat-sheet">
+      <view wx:if="{{closingLine}}" class="muted">{{closingLine}}</view>
+      <view class="section-title">聊完了，感觉怎么样？</view>
+      <view class="row chat-wrap">
+        <button wx:for="{{ratings}}" wx:key="*this" class="pill {{rating === index + 1 ? 'selected' : ''}}" data-value="{{index + 1}}" bindtap="rate">{{item}}</button>
+      </view>
+      <textarea class="field rating-note" value="{{note}}" maxlength="500" placeholder="有什么想反馈的吗？（选填）" bindinput="editNote" />
+      <button class="primary" disabled="{{!rating || busy}}" bindtap="submitEnd">提交并结束</button>
+      <button class="text-button small" bindtap="cancelEnd">先不结束</button>
+    </view>
+    <view wx:else class="card chat-sheet">
+      <view class="section-title">选择文字</view>
+      <text user-select>{{selectText}}</text>
+      <button class="text-button small" bindtap="closeText">完成</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,44 @@
+.home { padding-top: 4rpx; }
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: 354rpx;
+  margin: 10rpx 0 29rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(165deg, #f7ded8, #f5e3db 40%, #e1dfef 78%, #ccd0e9);
+}
+.hero-copy { position: relative; padding: 34rpx 34rpx 37rpx; }
+.brand { font-family: Georgia, serif; font-size: 40rpx; font-style: italic; margin-bottom: 18rpx; color: #554364; }
+.skyline { position: absolute; inset: 0; overflow: hidden; opacity: .84; }
+.sun { position: absolute; width: 108rpx; height: 108rpx; background: #fff5e5; border-radius: 50%; top: 39rpx; right: 105rpx; }
+.ridge { position: absolute; width: 440rpx; height: 182rpx; border-radius: 64% 37% 5% 5%; background: #d4c5e0; right: -118rpx; bottom: 65rpx; transform: rotate(-16deg); }
+.shore { position: absolute; width: 860rpx; height: 135rpx; border-radius: 50% 47% 0 0; background: #e8e5f3; bottom: -26rpx; right: -84rpx; transform: rotate(5deg); }
+.entry { margin-top: 32rpx; }
+.entry .text-button { margin-top: 9rpx; }
+.cards { display: flex; flex-direction: column; gap: 19rpx; }
+.persona {
+  text-align: left;
+  background: #faf9fd;
+  border: 1rpx solid #e3ddf0;
+  border-radius: 26rpx;
+  padding: 26rpx 29rpx;
+  width: 100%;
+}
+.persona.pingzuo { background: #fff9f5; border-color: #efdfd8; }
+.pressed { opacity: .78; }
+.persona-name { font-size: 38rpx; font-weight: 650; line-height: 1.2; }
+.arrow { color: #665983; font-size: 40rpx; }
+.purpose { margin-top: 15rpx; font-weight: 600; }
+.description { color: #615971; font-size: 25rpx; margin-top: 2rpx; }
+.last, .follow { margin-top: 14rpx; font-size: 24rpx; padding-top: 10rpx; border-top: 1rpx solid #e5deeb; }
+.last { color: #615971; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.follow { color: #654289; }
+.mark { width: 52rpx; height: 52rpx; display: flex; justify-content: center; align-items: center; border-radius: 17rpx; background: #ddd9ef; }
+.mark.pingzuo { background: #efdad1; gap: 5rpx; }
+.mark view { width: 14rpx; height: 22rpx; background: #635591; border-radius: 3rpx; transform: translateY(-3rpx); }
+.mark.bange view + view { transform: translateY(5rpx); opacity: .5; }
+.mark.pingzuo view { background: #a55f50; width: 10rpx; height: 14rpx; transform: none; }
+.mark.pingzuo view + view { opacity: .45; }
+.preview-label { margin-bottom: 12rpx; color: #66547b; font-size: 24rpx; }
